@@ -5,7 +5,9 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json yarn.lock ./
 COPY prisma ./prisma
-RUN yarn install --frozen-lockfile
+# The VPS unpacks packages slowly enough for yarn's default 30 s network timeout to abort the install.
+RUN --mount=type=cache,target=/usr/local/share/.cache/yarn \
+  yarn install --frozen-lockfile --network-timeout 600000 --network-concurrency 4
 COPY . .
 # Not "npm run build": that also migrates the database, which must not happen while building an image.
 # The console provides .env.production for the build only; it must not end up in the final image.
