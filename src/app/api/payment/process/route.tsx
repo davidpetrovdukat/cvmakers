@@ -143,7 +143,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: err.message || "Failed to initiate Corefy payment",
+        error: "Payment could not be started. Please try again later.",
       },
       { status: 500 }
     );

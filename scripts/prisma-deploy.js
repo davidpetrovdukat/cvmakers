@@ -10,6 +10,12 @@ function run(cmd) {
   return res.status === 0;
 }
 
+// Preview builds share the production database, so an unmerged branch must not migrate it.
+if (process.env.VERCEL_ENV === 'preview') {
+  console.log('[prisma-deploy] Preview build: skipping migrations.');
+  process.exit(0);
+}
+
 console.log('[prisma-deploy] Running prisma migrate deploy...');
 if (run('npx prisma migrate deploy')) {
   process.exit(0);
