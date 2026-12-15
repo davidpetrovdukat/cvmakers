@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       req.headers.get("signature") ||
       req.headers.get("http_x_signature");
 
-    // 1. Verify HMAC-SHA256 signature
+    // 1. Verify the callback signature
     const isValid = corefyClient.verifySignature(rawBody, incomingSig);
     if (!isValid) {
       console.warn("⚠️ Corefy Webhook signature mismatch.");

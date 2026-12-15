@@ -149,7 +149,9 @@ export class CorefyClient {
   }
 
   /**
-   * Verify HMAC-SHA256 signature from incoming webhook headers
+   * Verify the X-Signature header of a Corefy callback:
+   * base64(sha1(privateKey + rawBody + privateKey)).
+   * https://merchant-docs.paycore.io/en/integration/callbacks/
    */
   public verifySignature(rawBody: string, incomingSig?: string | null): boolean {
     if (!this.signatureKey) {
@@ -158,27 +160,17 @@ export class CorefyClient {
     }
 
     if (!incomingSig) {
+      console.warn("⚠️ Corefy callback has no signature header.");
       return false;
     }
 
-    try {
-      const calculatedSig = crypto
-        .createHmac("sha256", this.signatureKey)
-        .update(rawBody)
-        .digest("hex");
+    const expected = crypto
+      .createHash("sha1")
+      .update(this.signatureKey + rawBody + this.signatureKey, "utf8")
+      .digest();
+    const incoming = Buffer.from(incomingSig.trim(), "base64");
 
-      const calculatedBuf = Buffer.from(calculatedSig, "utf8");
-      const incomingBuf = Buffer.from(incomingSig, "utf8");
-
-      if (calculatedBuf.length !== incomingBuf.length) {
-        return false;
-      }
-
-      return crypto.timingSafeEqual(calculatedBuf, incomingBuf);
-    } catch (err) {
-      console.error("❌ Error calculating Corefy webhook HMAC:", err);
-      return false;
-    }
+    return incoming.length === expected.length && crypto.timingSafeEqual(incoming, expected);
   }
 
   /**
